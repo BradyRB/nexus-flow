@@ -1,56 +1,159 @@
 # NexusFlow
 
-Plan, Build, and Deliver Faster.
+**Plan, Build, and Deliver Faster.**
 
-NexusFlow is a production-style project management SaaS built with Next.js 15,
-TypeScript, Tailwind CSS, shadcn/ui-style components, Auth.js, PostgreSQL,
-Prisma ORM, React Hook Form, and Zod.
+NexusFlow is a modern full-stack project management platform inspired by products such as Linear, Notion Projects, and Jira. Built with a production-oriented architecture, it demonstrates authentication, authorization, database design, server-side validation, and real-world SaaS application development.
+
+**Live Demo:** https://nexus-flow-jet.vercel.app
+
+---
+
+## Overview
+
+NexusFlow was designed to showcase professional full-stack engineering capabilities through a complete SaaS workflow.
+
+The application allows users to:
+
+* Sign in securely with Google OAuth
+* Create and manage projects
+* Create, update, and organize tasks
+* Track activity across projects
+* Access protected application areas
+* Persist data in a cloud-hosted PostgreSQL database
+
+The project emphasizes clean architecture, strong type safety, modern authentication patterns, and production readiness.
+
+---
 
 ## Features
 
-- Marketing landing page with product positioning and CTA
-- Email/password signup, login, logout, session handling
-- Protected dashboard, project, task, and settings routes
-- Server-side authorization for every project/task read and mutation
-- Project CRUD with status, priority, owner, due date, and activity
-- Task CRUD with assignment, status, priority, due date, and description
-- Activity feed for important project and task events
-- Empty, loading, error, filter, badge, table, and confirmation-dialog states
-- Responsive light SaaS dashboard design
+### Authentication
 
-## Environment Variables
+* Google OAuth Authentication
+* Auth.js session management
+* Protected routes
+* Secure user isolation
 
-Create `.env` from `.env.example`:
+### Project Management
 
-```bash
-DATABASE_URL="postgresql://USER:PASSWORD@HOST/nexusflow?sslmode=require"
-AUTH_SECRET="replace-with-a-long-random-secret"
-AUTH_URL="http://localhost:3000"
-GOOGLE_CLIENT_ID="your-google-oauth-client-id"
-GOOGLE_CLIENT_SECRET="your-google-oauth-client-secret"
-```
+* Create projects
+* Edit projects
+* Delete projects
+* Project detail views
 
-Use a Neon PostgreSQL connection string for `DATABASE_URL`.
-Create a Google OAuth client in Google Cloud Console and add
-`http://localhost:3000/api/auth/callback/google` as a local redirect URI.
+### Task Management
 
-## Local Setup
+* Create tasks
+* Edit tasks
+* Delete tasks
+* Status tracking
+* Priority management
+* Due dates
 
-```bash
-pnpm install
-pnpm db:generate
-pnpm db:migrate
-pnpm dev
-```
+### Activity Tracking
 
-Open `http://localhost:3000`.
+* Activity feed
+* Project history
+* Task change visibility
 
-## Validation
+### User Experience
 
-```bash
-pnpm lint
-pnpm build
-```
+* Responsive design
+* Mobile-friendly interface
+* Modern SaaS dashboard
+* Clean information architecture
+* Accessibility-conscious UI
 
-The app is designed so builds can complete without a live database connection,
-but runtime CRUD requires a valid PostgreSQL database and migrated schema.
+---
+
+## Tech Stack
+
+### Frontend
+
+* Next.js 15
+* React
+* TypeScript
+* Tailwind CSS
+* shadcn/ui
+
+### Backend
+
+* Next.js Server Actions
+* Auth.js
+* Prisma ORM
+
+### Database
+
+* PostgreSQL
+* Neon Database
+
+### Validation & Forms
+
+* React Hook Form
+* Zod
+
+### Deployment
+
+* Vercel
+
+---
+
+## Architecture Highlights
+
+* Server Components where appropriate
+* Protected server-side operations
+* User-scoped authorization
+* Type-safe database access through Prisma
+* Centralized validation with Zod
+* Production-ready authentication flow
+
+---
+
+## Database Models
+
+Core entities include:
+
+* User
+* Account
+* Session
+* Project
+* Task
+* Activity
+
+Relationships are structured to ensure users can only access and manage their own data.
+
+---
+
+## Production Deployment
+
+The application is deployed on Vercel and uses:
+
+* Neon PostgreSQL
+* Google OAuth
+* Auth.js
+* Prisma ORM
+
+All production credentials are managed through environment variables.
+
+---
+
+## Project Goals
+
+This project was built as part of a software engineering portfolio focused on demonstrating:
+
+* Full-stack application development
+* Authentication and authorization
+* Database architecture
+* API and server-side logic
+* Production deployment workflows
+* Modern SaaS engineering practices
+
+---
+
+## Author
+
+**Brady Rodriguez**
+
+Software Engineering Student | Full-Stack Developer
+
+GitHub: https://github.com/BradyRB
