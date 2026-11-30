@@ -74,8 +74,8 @@ export default async function DashboardPage() {
         />
         <StatCard
           label="Upcoming"
-          value={tasks.filter((task) => task.dueDate).length}
-          helper="Tasks with deadlines"
+          value={metrics.upcomingTasks}
+          helper="Open tasks with deadlines"
           icon={Timer}
         />
       </div>
@@ -89,8 +89,8 @@ export default async function DashboardPage() {
             {projects.length === 0 ? (
               <EmptyState
                 icon={FolderKanban}
-                title="No projects yet"
-                description="Create your first project to start tracking scope, tasks, and delivery activity."
+                title="No active projects"
+                description="Create a project or mark an existing project as active."
                 action={{ label: "Create project", href: "/projects/new" }}
               />
             ) : (

@@ -29,7 +29,7 @@ export function TaskForm({
   submitLabel,
 }: {
   projects: Project[];
-  users: User[];
+  users: Pick<User, "id" | "name" | "email">[];
   defaultValues?: Partial<TaskFormInput>;
   onSubmit: (values: TaskFormInput) => Promise<ActionResult>;
   submitLabel: string;

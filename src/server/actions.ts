@@ -86,7 +86,7 @@ export async function signupAction(values: SignupInput): Promise<ActionResult> {
   return { ok: true };
 }
 
-export async function loginAction(values: LoginInput): Promise<ActionResult> {
+export async function loginAction(values: LoginInput, callbackUrl?: string): Promise<ActionResult> {
   const parsed = loginSchema.safeParse(values);
 
   if (!parsed.success) {
@@ -97,7 +97,7 @@ export async function loginAction(values: LoginInput): Promise<ActionResult> {
     await signIn("credentials", {
       email: parsed.data.email.toLowerCase(),
       password: parsed.data.password,
-      redirectTo: "/dashboard",
+      redirectTo: safeCallbackUrl(callbackUrl),
     });
   } catch (error) {
     if (error instanceof AuthError) {
@@ -110,8 +110,20 @@ export async function loginAction(values: LoginInput): Promise<ActionResult> {
   return { ok: true };
 }
 
-export async function googleSignInAction() {
-  await signIn("google", { redirectTo: "/dashboard" });
+function safeCallbackUrl(value?: string) {
+  return value && value.startsWith("/") && !value.startsWith("//") && !value.includes("\\")
+    ? value
+    : "/dashboard";
+}
+
+export async function googleSignInAction(formData: FormData) {
+  const callbackUrl = formData.get("callbackUrl");
+  await signIn("google", { redirectTo: safeCallbackUrl(typeof callbackUrl === "string" ? callbackUrl : undefined) });
+}
+
+export async function linkGoogleAccountAction() {
+  await requireUser();
+  await signIn("google", { redirectTo: "/settings" });
 }
 
 export async function logoutAction() {
@@ -201,6 +213,9 @@ export async function createTaskAction(values: TaskFormInput): Promise<ActionRes
   const user = await requireUser();
   const parsed = taskFormSchema.parse(values);
   await assertProjectOwner(parsed.projectId, user.id);
+  if (parsed.assigneeId && parsed.assigneeId !== user.id) {
+    return { ok: false, message: "Invalid task assignee." };
+  }
 
   const task = await prisma.task.create({
     data: {
@@ -238,6 +253,9 @@ export async function updateTaskAction(
   const existingTask = await assertTaskOwner(taskId, user.id);
   const parsed = taskFormSchema.parse(values);
   await assertProjectOwner(parsed.projectId, user.id);
+  if (parsed.assigneeId && parsed.assigneeId !== user.id) {
+    return { ok: false, message: "Invalid task assignee." };
+  }
 
   const activityCreates = [];
 

@@ -3,7 +3,7 @@ import NextAuth from "next-auth";
 
 import { authConfig } from "@/auth.config";
 
-const privateRoutes = ["/dashboard", "/projects", "/tasks", "/settings"];
+const privateRoutes = ["/dashboard", "/projects", "/tasks", "/settings", "/search"];
 const authRoutes = ["/login", "/signup"];
 const { auth } = NextAuth(authConfig);
 

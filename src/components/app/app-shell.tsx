@@ -57,15 +57,21 @@ export function AppShell({
               </span>
               <span className="font-semibold">NexusFlow</span>
             </Link>
-            <div className="hidden max-w-md flex-1 items-center gap-2 rounded-md border border-border bg-slate-50 px-3 sm:flex">
+            <form action="/search" className="hidden max-w-md flex-1 items-center gap-2 rounded-md border border-border bg-slate-50 px-3 sm:flex">
               <Search className="h-4 w-4 text-slate-400" />
               <input
                 aria-label="Search"
+                name="q"
+                type="search"
+                maxLength={120}
                 placeholder="Search projects and tasks"
                 className="h-9 w-full border-0 bg-transparent px-0 text-sm shadow-none outline-none placeholder:text-slate-400"
               />
-            </div>
+            </form>
             <div className="ml-auto flex items-center gap-3">
+              <Button asChild variant="ghost" size="icon" className="sm:hidden">
+                <Link href="/search" aria-label="Search"><Search className="h-4 w-4" /></Link>
+              </Button>
               <Button asChild size="sm">
                 <Link href="/tasks/new">New task</Link>
               </Button>

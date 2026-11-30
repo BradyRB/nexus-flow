@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
+import { Priority, TaskStatus } from "@prisma/client";
 
 export async function getDashboardData(userId: string) {
-  const [projects, tasks, activities] = await Promise.all([
+  const [projects, tasks, activities, totalProjects, activeCount, totalTasks, completedTasks, urgentTasks, upcomingTasks] = await Promise.all([
     prisma.project.findMany({
-      where: { ownerId: userId },
+      where: { ownerId: userId, status: "ACTIVE" },
       include: {
         tasks: true,
       },
@@ -13,7 +14,7 @@ export async function getDashboardData(userId: string) {
       take: 6,
     }),
     prisma.task.findMany({
-      where: { project: { ownerId: userId } },
+      where: { project: { ownerId: userId }, dueDate: { not: null }, status: { not: "DONE" } },
       include: {
         project: true,
         assignee: true,
@@ -30,23 +31,25 @@ export async function getDashboardData(userId: string) {
       orderBy: { createdAt: "desc" },
       take: 8,
     }),
+    prisma.project.count({ where: { ownerId: userId } }),
+    prisma.project.count({ where: { ownerId: userId, status: "ACTIVE" } }),
+    prisma.task.count({ where: { project: { ownerId: userId } } }),
+    prisma.task.count({ where: { project: { ownerId: userId }, status: "DONE" } }),
+    prisma.task.count({ where: { project: { ownerId: userId }, priority: "URGENT" } }),
+    prisma.task.count({ where: { project: { ownerId: userId }, dueDate: { not: null }, status: { not: "DONE" } } }),
   ]);
-
-  const totalTasks = tasks.length;
-  const completedTasks = tasks.filter((task) => task.status === "DONE").length;
-  const urgentTasks = tasks.filter((task) => task.priority === "URGENT").length;
-  const activeProjects = projects.filter((project) => project.status === "ACTIVE");
 
   return {
     projects,
     tasks,
     activities,
     metrics: {
-      totalProjects: projects.length,
-      activeProjects: activeProjects.length,
+      totalProjects,
+      activeProjects: activeCount,
       totalTasks,
       completedTasks,
       urgentTasks,
+      upcomingTasks,
     },
   };
 }
@@ -100,8 +103,8 @@ export async function getTasks(
   return prisma.task.findMany({
     where: {
       project: { ownerId: userId },
-      status: filters?.status ? (filters.status as never) : undefined,
-      priority: filters?.priority ? (filters.priority as never) : undefined,
+      status: filters?.status && Object.values(TaskStatus).includes(filters.status as TaskStatus) ? filters.status as TaskStatus : undefined,
+      priority: filters?.priority && Object.values(Priority).includes(filters.priority as Priority) ? filters.priority as Priority : undefined,
       projectId: filters?.projectId || undefined,
     },
     include: {
@@ -134,7 +137,7 @@ export async function getAssignableContext(userId: string) {
       where: { ownerId: userId },
       orderBy: { name: "asc" },
     }),
-    prisma.user.findUniqueOrThrow({ where: { id: userId } }),
+    prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, name: true, email: true } }),
   ]);
 
   return { projects, users: [user] };

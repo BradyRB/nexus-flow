@@ -4,8 +4,8 @@ export const authConfig = {
   session: { strategy: "jwt" },
   pages: {
     signIn: "/login",
+    error: "/auth/error",
   },
-  secret: process.env.AUTH_SECRET ?? "development-only-nexusflow-secret",
   providers: [],
   callbacks: {
     jwt({ token, user }) {

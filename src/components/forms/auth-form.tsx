@@ -17,7 +17,7 @@ import {
 } from "@/lib/validations";
 import { googleSignInAction, loginAction, signupAction } from "@/server/actions";
 
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+export function AuthForm({ mode, error, callbackUrl }: { mode: "login" | "signup"; error?: string; callbackUrl?: string }) {
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const isSignup = mode === "signup";
@@ -36,7 +36,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     startTransition(async () => {
       const result = isSignup
         ? await signupAction(values as SignupInput)
-        : await loginAction(values as LoginInput);
+        : await loginAction(values as LoginInput, callbackUrl);
 
       if (!result.ok) {
         setMessage(result.message ?? "Something went wrong.");
@@ -59,8 +59,19 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       </div>
 
       <form action={googleSignInAction} className="mt-6">
+        {callbackUrl ? <input type="hidden" name="callbackUrl" value={callbackUrl} /> : null}
         <GoogleSubmitButton />
       </form>
+
+      {error ? (
+        <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          {error === "OAuthAccountNotLinked"
+            ? "An account already exists with this email. Sign in using your original method. Google accounts are not linked automatically."
+            : error === "AccessDenied"
+              ? "Google sign-in was denied. Use a Google account with a verified email and try again."
+              : "Google sign-in could not be completed. Please try again or use your email and password."}
+        </p>
+      ) : null}
 
       <div className="my-5 flex items-center gap-3">
         <div className="h-px flex-1 bg-border" />

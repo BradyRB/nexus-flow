@@ -11,6 +11,15 @@ import { loginSchema } from "@/lib/validations";
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   adapter: PrismaAdapter(prisma),
+  callbacks: {
+    ...authConfig.callbacks,
+    signIn({ account, profile }) {
+      if (account?.provider === "google") {
+        return profile?.email_verified === true && Boolean(profile.email);
+      }
+      return true;
+    },
+  },
   providers: [
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID,

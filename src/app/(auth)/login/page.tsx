@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "Log in",
 };
 
-export default function LoginPage() {
-  return <AuthForm mode="login" />;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; callbackUrl?: string }> }) {
+  const { error, callbackUrl } = await searchParams;
+  return <AuthForm mode="login" error={error} callbackUrl={callbackUrl} />;
 }
