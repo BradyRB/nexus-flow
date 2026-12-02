@@ -62,7 +62,12 @@ async function main() {
   assert.doesNotMatch(searchForeign, /href="\/projects\/[^\"]+"[^>]*>Other user project/);
   const settings = await fetch(`${origin}/settings`, { headers: { cookie } });
   assert.match(await settings.text(), /Connect Google/);
-  console.log("PASS: credentials session, private routes, owned project, cross-user denial, scoped search, Google linking entry point, dashboard");
+  await prisma.user.delete({ where: { id: ownerId } });
+  ownerId = undefined;
+  const stale = await fetch(`${origin}/settings`, { headers: { cookie }, redirect: "manual" });
+  const staleHtml = await stale.text();
+  assert.ok(stale.headers.get("location")?.includes("/session-expired") || staleHtml.includes("/session-expired"));
+  console.log("PASS: credentials session, private routes, owned project, cross-user denial, scoped search, Google linking entry point, dashboard, deleted-account session");
 }
 
 main().catch((error) => { console.error(error); process.exitCode = 1; }).finally(async () => {
