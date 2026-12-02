@@ -7,6 +7,7 @@ import {
   FolderKanban,
   LayoutDashboard,
   Settings,
+  UsersRound,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -16,6 +17,7 @@ const iconMap = {
   projects: FolderKanban,
   tasks: CheckSquare,
   settings: Settings,
+  teams: UsersRound,
 } as const;
 
 export type NavItem = {

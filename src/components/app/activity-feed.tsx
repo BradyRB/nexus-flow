@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/utils";
 type ActivityWithRelations = Activity & {
   project?: Project | null;
   task?: Task | null;
+  user?: { name: string | null; email: string | null };
 };
 
 export function ActivityFeed({
@@ -29,7 +30,7 @@ export function ActivityFeed({
           <div className="min-w-0">
             <p className="text-sm font-medium text-slate-800">{activity.message}</p>
             <p className="mt-1 text-xs text-slate-500">
-              {activity.project?.name ?? "Workspace"} · {formatDate(activity.createdAt)}
+              {activity.user?.name ?? activity.user?.email ?? "Member"} · {activity.project?.name ?? "Workspace"} · {formatDate(activity.createdAt)}
             </p>
           </div>
         </div>

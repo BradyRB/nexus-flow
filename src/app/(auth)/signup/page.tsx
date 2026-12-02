@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "Sign up",
 };
 
-export default function SignupPage() {
-  return <AuthForm mode="signup" />;
+export default async function SignupPage({ searchParams }: { searchParams: Promise<{ callbackUrl?: string }> }) {
+  const { callbackUrl } = await searchParams;
+  return <AuthForm mode="signup" callbackUrl={callbackUrl} />;
 }

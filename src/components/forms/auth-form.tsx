@@ -35,7 +35,7 @@ export function AuthForm({ mode, error, callbackUrl }: { mode: "login" | "signup
     setMessage(null);
     startTransition(async () => {
       const result = isSignup
-        ? await signupAction(values as SignupInput)
+        ? await signupAction(values as SignupInput, callbackUrl)
         : await loginAction(values as LoginInput, callbackUrl);
 
       if (!result.ok) {
@@ -136,7 +136,7 @@ export function AuthForm({ mode, error, callbackUrl }: { mode: "login" | "signup
       <p className="mt-5 text-center text-sm text-slate-500">
         {isSignup ? "Already have an account?" : "New to NexusFlow?"}{" "}
         <Link
-          href={isSignup ? "/login" : "/signup"}
+          href={`${isSignup ? "/login" : "/signup"}${callbackUrl ? `?callbackUrl=${encodeURIComponent(callbackUrl)}` : ""}`}
           className="font-medium text-blue-600 hover:underline"
         >
           {isSignup ? "Log in" : "Create an account"}

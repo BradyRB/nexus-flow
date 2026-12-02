@@ -2,6 +2,7 @@
 
 import { AuthError } from "next-auth";
 import bcrypt from "bcryptjs";
+import { Prisma } from "@prisma/client";
 
 import { signIn, signOut } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -18,6 +19,7 @@ import {
   type TaskFormInput,
 } from "@/lib/validations";
 import { requireUser } from "@/server/auth";
+import { accessibleProjects } from "@/server/access";
 
 export type ActionResult = {
   ok: boolean;
@@ -29,21 +31,34 @@ function toDate(value?: string) {
   return value ? new Date(`${value}T12:00:00.000Z`) : null;
 }
 
-async function assertProjectOwner(projectId: string, userId: string) {
+async function lockTeamMembers(tx: Prisma.TransactionClient, teamId: string, userIds: string[]) {
+  const ids = [...new Set(userIds)].sort();
+  const schema = new URL(process.env.DATABASE_URL!).searchParams.get("schema") || "public";
+  const table = Prisma.raw(`"${schema.replaceAll('"', '""')}"."TeamMember"`);
+  const members = await tx.$queryRaw<{ userId: string }[]>`
+    SELECT "userId" FROM ${table}
+    WHERE "teamId" = ${teamId} AND "userId" IN (${Prisma.join(ids)})
+    ORDER BY "userId" FOR UPDATE
+  `;
+  return members.length === ids.length;
+}
+
+async function assertProjectAccess(projectId: string, userId: string) {
   const project = await prisma.project.findFirst({
-    where: { id: projectId, ownerId: userId },
-    select: { id: true },
+    where: { id: projectId, ...accessibleProjects(userId) },
+    select: { id: true, teamId: true, ownerId: true },
   });
 
   if (!project) {
     throw new Error("Project not found or access denied.");
   }
+  return project;
 }
 
 async function assertTaskOwner(taskId: string, userId: string) {
   const task = await prisma.task.findFirst({
-    where: { id: taskId, project: { ownerId: userId } },
-    select: { id: true, status: true, priority: true, projectId: true },
+    where: { id: taskId, project: accessibleProjects(userId) },
+    select: { id: true, status: true, priority: true, projectId: true, project: { select: { teamId: true, ownerId: true } } },
   });
 
   if (!task) {
@@ -53,7 +68,7 @@ async function assertTaskOwner(taskId: string, userId: string) {
   return task;
 }
 
-export async function signupAction(values: SignupInput): Promise<ActionResult> {
+export async function signupAction(values: SignupInput, callbackUrl?: string): Promise<ActionResult> {
   const parsed = signupSchema.safeParse(values);
 
   if (!parsed.success) {
@@ -80,7 +95,7 @@ export async function signupAction(values: SignupInput): Promise<ActionResult> {
   await signIn("credentials", {
     email,
     password: parsed.data.password,
-    redirectTo: "/dashboard",
+    redirectTo: safeCallbackUrl(callbackUrl),
   });
 
   return { ok: true };
@@ -135,8 +150,10 @@ export async function createProjectAction(
 ): Promise<ActionResult> {
   const user = await requireUser();
   const parsed = projectFormSchema.parse(values);
-
-  const project = await prisma.project.create({
+  const teamId = parsed.teamId || null;
+  const project = await prisma.$transaction(async (tx) => {
+    if (teamId && !(await lockTeamMembers(tx, teamId, [user.id]))) return null;
+    return tx.project.create({
     data: {
       name: parsed.name,
       description: parsed.description || null,
@@ -144,6 +161,7 @@ export async function createProjectAction(
       priority: parsed.priority,
       dueDate: toDate(parsed.dueDate),
       ownerId: user.id,
+      teamId,
       activities: {
         create: {
           type: "PROJECT_CREATED",
@@ -152,7 +170,9 @@ export async function createProjectAction(
         },
       },
     },
+    });
   });
+  if (!project) return { ok: false, message: "Team not found or access denied." };
 
   return {
     ok: true,
@@ -166,17 +186,26 @@ export async function updateProjectAction(
   values: ProjectFormInput,
 ): Promise<ActionResult> {
   const user = await requireUser();
-  await assertProjectOwner(projectId, user.id);
+  const project = await assertProjectAccess(projectId, user.id);
   const parsed = projectFormSchema.parse(values);
+  const targetTeamId = parsed.teamId || null;
+  if (targetTeamId && targetTeamId !== project.teamId) {
+    if (project.teamId || project.ownerId !== user.id) {
+      return { ok: false, message: "Unable to share this project with that team." };
+    }
+  }
 
-  await prisma.project.update({
-    where: { id: projectId },
+  const updated = await prisma.$transaction(async (tx) => {
+    if (targetTeamId && targetTeamId !== project.teamId && !(await lockTeamMembers(tx, targetTeamId, [user.id]))) return false;
+    await tx.project.update({
+    where: { ...accessibleProjects(user.id), id: projectId, teamId: project.teamId },
     data: {
       name: parsed.name,
       description: parsed.description || null,
       status: parsed.status,
       priority: parsed.priority,
       dueDate: toDate(parsed.dueDate),
+      teamId: targetTeamId && !project.teamId ? targetTeamId : undefined,
       activities: {
         create: {
           type: "PROJECT_UPDATED",
@@ -185,7 +214,10 @@ export async function updateProjectAction(
         },
       },
     },
+    });
+    return true;
   });
+  if (!updated) return { ok: false, message: "Unable to share this project with that team." };
 
   return {
     ok: true,
@@ -198,9 +230,9 @@ export async function deleteProjectAction(
   projectId: string,
 ): Promise<ActionResult> {
   const user = await requireUser();
-  await assertProjectOwner(projectId, user.id);
+  await assertProjectAccess(projectId, user.id);
 
-  await prisma.project.delete({ where: { id: projectId } });
+  await prisma.project.delete({ where: { ...accessibleProjects(user.id), id: projectId } });
 
   return {
     ok: true,
@@ -212,12 +244,13 @@ export async function deleteProjectAction(
 export async function createTaskAction(values: TaskFormInput): Promise<ActionResult> {
   const user = await requireUser();
   const parsed = taskFormSchema.parse(values);
-  await assertProjectOwner(parsed.projectId, user.id);
-  if (parsed.assigneeId && parsed.assigneeId !== user.id) {
-    return { ok: false, message: "Invalid task assignee." };
-  }
-
-  const task = await prisma.task.create({
+  const project = await assertProjectAccess(parsed.projectId, user.id);
+  const assigneeId = parsed.assigneeId || user.id;
+  const task = await prisma.$transaction(async (tx) => {
+    if (project.teamId ? !(await lockTeamMembers(tx, project.teamId, [user.id, assigneeId])) : assigneeId !== user.id) return null;
+    const stillAccessible = await tx.project.findFirst({ where: { id: project.id, ...accessibleProjects(user.id), teamId: project.teamId }, select: { id: true } });
+    if (!stillAccessible) return null;
+    return tx.task.create({
     data: {
       title: parsed.title,
       description: parsed.description || null,
@@ -225,7 +258,7 @@ export async function createTaskAction(values: TaskFormInput): Promise<ActionRes
       priority: parsed.priority,
       dueDate: toDate(parsed.dueDate),
       projectId: parsed.projectId,
-      assigneeId: parsed.assigneeId || user.id,
+      assigneeId,
       completedAt: parsed.status === "DONE" ? new Date() : null,
       activities: {
         create: {
@@ -236,7 +269,9 @@ export async function createTaskAction(values: TaskFormInput): Promise<ActionRes
         },
       },
     },
+    });
   });
+  if (!task) return { ok: false, message: "Invalid task assignee or access denied." };
 
   return {
     ok: true,
@@ -252,12 +287,13 @@ export async function updateTaskAction(
   const user = await requireUser();
   const existingTask = await assertTaskOwner(taskId, user.id);
   const parsed = taskFormSchema.parse(values);
-  await assertProjectOwner(parsed.projectId, user.id);
-  if (parsed.assigneeId && parsed.assigneeId !== user.id) {
-    return { ok: false, message: "Invalid task assignee." };
+  const project = await assertProjectAccess(parsed.projectId, user.id);
+  if (project.teamId !== existingTask.project.teamId || (!project.teamId && project.ownerId !== existingTask.project.ownerId)) {
+    return { ok: false, message: "Tasks cannot be moved between personal and team workspaces." };
   }
+  const assigneeId = parsed.assigneeId || user.id;
 
-  const activityCreates = [];
+  const activityCreates: { type: "TASK_COMPLETED" | "TASK_STATUS_CHANGED" | "TASK_PRIORITY_CHANGED"; message: string; userId: string; projectId: string }[] = [];
 
   if (existingTask.status !== parsed.status) {
     activityCreates.push({
@@ -283,8 +319,12 @@ export async function updateTaskAction(
     });
   }
 
-  await prisma.task.update({
-    where: { id: taskId },
+  const updated = await prisma.$transaction(async (tx) => {
+    if (project.teamId ? !(await lockTeamMembers(tx, project.teamId, [user.id, assigneeId])) : assigneeId !== user.id) return false;
+    const target = await tx.project.findFirst({ where: { id: parsed.projectId, ...accessibleProjects(user.id), teamId: project.teamId }, select: { id: true } });
+    if (!target) return false;
+    await tx.task.update({
+    where: { id: taskId, projectId: existingTask.projectId, project: accessibleProjects(user.id) },
     data: {
       title: parsed.title,
       description: parsed.description || null,
@@ -292,7 +332,7 @@ export async function updateTaskAction(
       priority: parsed.priority,
       dueDate: toDate(parsed.dueDate),
       projectId: parsed.projectId,
-      assigneeId: parsed.assigneeId || user.id,
+      assigneeId,
       completedAt:
         parsed.status === "DONE"
           ? existingTask.status === "DONE"
@@ -306,7 +346,10 @@ export async function updateTaskAction(
             }
           : undefined,
     },
+    });
+    return true;
   });
+  if (!updated) return { ok: false, message: "Invalid task assignee or access denied." };
 
   return {
     ok: true,
@@ -319,7 +362,7 @@ export async function deleteTaskAction(taskId: string): Promise<ActionResult> {
   const user = await requireUser();
   await assertTaskOwner(taskId, user.id);
 
-  await prisma.task.delete({ where: { id: taskId } });
+  await prisma.task.delete({ where: { id: taskId, project: accessibleProjects(user.id) } });
 
   return {
     ok: true,

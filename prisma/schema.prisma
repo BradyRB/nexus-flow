@@ -38,6 +38,11 @@ enum ActivityType {
   TASK_PRIORITY_CHANGED
 }
 
+enum TeamRole {
+  OWNER
+  MEMBER
+}
+
 model User {
   id            String    @id @default(cuid())
   name          String?
@@ -54,6 +59,40 @@ model User {
   ownedProjects  Project[]  @relation("ProjectOwner")
   assignedTasks  Task[]     @relation("TaskAssignee")
   activities     Activity[]
+  teamMemberships TeamMember[]
+}
+
+model Team {
+  id          String       @id @default(cuid())
+  name        String
+  createdAt   DateTime     @default(now())
+  members     TeamMember[]
+  invitations TeamInvite[]
+  projects    Project[]
+}
+
+model TeamMember {
+  teamId   String
+  userId   String
+  role     TeamRole @default(MEMBER)
+  joinedAt DateTime @default(now())
+  team     Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, userId])
+  @@index([userId])
+}
+
+model TeamInvite {
+  id        String    @id @default(cuid())
+  teamId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  team      Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([teamId])
 }
 
 model Account {
@@ -100,15 +139,18 @@ model Project {
   priority    Priority      @default(MEDIUM)
   dueDate     DateTime?
   ownerId     String
+  teamId      String?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
   owner      User       @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  team       Team?      @relation(fields: [teamId], references: [id], onDelete: Cascade)
   tasks      Task[]
   activities Activity[]
 
   @@index([ownerId])
   @@index([ownerId, status])
+  @@index([teamId])
 }
 
 model Task {

@@ -12,7 +12,7 @@ export default async function NewTaskPage({
 }) {
   const user = await requireUser();
   const { projectId } = await searchParams;
-  const { projects, users } = await getAssignableContext(user.id);
+  const { projects, usersByProject } = await getAssignableContext(user.id);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -24,7 +24,7 @@ export default async function NewTaskPage({
         <CardContent className="p-6">
           <TaskForm
             projects={projects}
-            users={users}
+            usersByProject={usersByProject}
             defaultValues={{ projectId }}
             onSubmit={createTaskAction}
             submitLabel="Create task"

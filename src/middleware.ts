@@ -3,7 +3,7 @@ import NextAuth from "next-auth";
 
 import { authConfig } from "@/auth.config";
 
-const privateRoutes = ["/dashboard", "/projects", "/tasks", "/settings", "/search"];
+const privateRoutes = ["/dashboard", "/projects", "/tasks", "/settings", "/search", "/teams", "/join"];
 const authRoutes = ["/login", "/signup"];
 const { auth } = NextAuth(authConfig);
 
@@ -14,7 +14,7 @@ export default auth((req) => {
 
   if (isPrivate && !req.auth) {
     const url = new URL("/login", req.nextUrl);
-    url.searchParams.set("callbackUrl", pathname);
+    url.searchParams.set("callbackUrl", `${pathname}${req.nextUrl.search}`);
     return NextResponse.redirect(url);
   }
 

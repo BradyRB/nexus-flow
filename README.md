@@ -35,6 +35,7 @@ The project emphasizes clean architecture, strong type safety, modern authentica
 * Auth.js session management
 * Protected routes
 * Secure user isolation
+* Team membership with owner-managed, single-use invitation links
 
 ### Project Management
 
@@ -42,6 +43,7 @@ The project emphasizes clean architecture, strong type safety, modern authentica
 * Edit projects
 * Delete projects
 * Project detail views
+* Personal and team projects with server-side membership checks
 
 ### Task Management
 
@@ -51,6 +53,7 @@ The project emphasizes clean architecture, strong type safety, modern authentica
 * Status tracking
 * Priority management
 * Due dates
+* Assign tasks to members of the project's team
 
 ### Activity Tracking
 
@@ -175,10 +178,20 @@ pnpm db:migrate
 pnpm dev
 ```
 
+For an existing database, back it up before deploying schema changes and run
+`pnpm exec prisma migrate deploy` using a direct PostgreSQL connection in
+`DATABASE_URL` (with Neon, use the non-pooler endpoint for migrations). Use the
+pooled connection for application traffic if desired. Existing projects remain personal until their
+owners explicitly share them with a team. Team invitation links are manually
+shared, expire after seven days, and can be used once; no email service is used.
+
 For validation, run `pnpm lint`, `pnpm build`, and `pnpm audit --prod`.
 `node --env-file=.env scripts/verify-auth.cjs` runs integration checks against
 a running local server and a **dedicated test database**, creating and removing
 temporary test users and their data. Never run it against an unknown database.
+`node --env-file=.env scripts/verify-teams.cjs` creates and removes a uniquely
+named temporary PostgreSQL schema to exercise invitations and authorization;
+it requires schema creation privileges and uses Neon's direct endpoint when possible.
 See [FUNCIONALIDADES.md](FUNCIONALIDADES.md) for the feature list and current limits.
 
 ---

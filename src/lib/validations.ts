@@ -20,6 +20,11 @@ export const projectFormSchema = z.object({
   status: z.enum(["PLANNING", "ACTIVE", "ON_HOLD", "COMPLETED"]),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]),
   dueDate: optionalDate,
+  teamId: z.string().max(128).optional(),
+});
+
+export const teamNameSchema = z.object({
+  name: z.string().trim().min(2, "Enter a team name.").max(80),
 });
 
 export const taskFormSchema = z.object({

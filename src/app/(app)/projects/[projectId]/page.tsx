@@ -34,7 +34,7 @@ export default async function ProjectDetailPage({
     <div className="space-y-6">
       <PageHeader
         title={project.name}
-        description={project.description || "No project description yet."}
+        description={`${project.team?.name ?? "Personal"} · ${project.description || "No project description yet."}`}
         actions={
           <>
             <Button asChild variant="secondary">
@@ -71,7 +71,7 @@ export default async function ProjectDetailPage({
         </Card>
         <Card>
           <CardContent className="p-5">
-            <p className="text-sm text-slate-500">Owner</p>
+            <p className="text-sm text-slate-500">Created by</p>
             <p className="mt-2 font-medium text-slate-950">
               {project.owner.name ?? project.owner.email}
             </p>

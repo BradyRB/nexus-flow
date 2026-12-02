@@ -5,6 +5,7 @@ import { dateInputValue } from "@/lib/utils";
 import { updateProjectAction } from "@/server/actions";
 import { requireUser } from "@/server/auth";
 import { getProjectForUser } from "@/server/queries";
+import { prisma } from "@/lib/prisma";
 
 export default async function EditProjectPage({
   params,
@@ -14,6 +15,9 @@ export default async function EditProjectPage({
   const user = await requireUser();
   const { projectId } = await params;
   const project = await getProjectForUser(projectId, user.id);
+  const memberships = !project.teamId && project.ownerId === user.id
+    ? await prisma.teamMember.findMany({ where: { userId: user.id }, select: { team: { select: { id: true, name: true } } } })
+    : [];
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -24,6 +28,7 @@ export default async function EditProjectPage({
       <Card>
         <CardContent className="p-6">
           <ProjectForm
+            teams={memberships.map(({ team }) => team)}
             defaultValues={{
               name: project.name,
               description: project.description ?? "",

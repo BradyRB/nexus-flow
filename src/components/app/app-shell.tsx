@@ -14,6 +14,7 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
   { href: "/projects", label: "Projects", icon: "projects" },
   { href: "/tasks", label: "Tasks", icon: "tasks" },
+  { href: "/teams", label: "Teams", icon: "teams" },
   { href: "/settings", label: "Settings", icon: "settings" },
 ] satisfies NavItem[];
 
@@ -40,7 +41,7 @@ export function AppShell({
                 Workspace
               </p>
               <p className="mt-1 truncate text-sm font-medium text-slate-900">
-                Personal delivery
+                Personal & teams
               </p>
             </div>
           </div>

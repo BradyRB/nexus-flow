@@ -23,13 +23,13 @@ import { taskFormSchema, type TaskFormInput } from "@/lib/validations";
 
 export function TaskForm({
   projects,
-  users,
+  usersByProject,
   defaultValues,
   onSubmit,
   submitLabel,
 }: {
   projects: Project[];
-  users: Pick<User, "id" | "name" | "email">[];
+  usersByProject: Record<string, Pick<User, "id" | "name" | "email">[]>;
   defaultValues?: Partial<TaskFormInput>;
   onSubmit: (values: TaskFormInput) => Promise<ActionResult>;
   submitLabel: string;
@@ -46,7 +46,7 @@ export function TaskForm({
       priority: defaultValues?.priority ?? "MEDIUM",
       dueDate: defaultValues?.dueDate ?? "",
       projectId: defaultValues?.projectId ?? projects[0]?.id ?? "",
-      assigneeId: defaultValues?.assigneeId ?? users[0]?.id ?? "",
+      assigneeId: defaultValues?.assigneeId ?? usersByProject[defaultValues?.projectId ?? projects[0]?.id ?? ""]?.[0]?.id ?? "",
     },
   });
 
@@ -88,7 +88,13 @@ export function TaskForm({
           <Select
             value={form.watch("projectId")}
             disabled={pending}
-            onValueChange={(value) => form.setValue("projectId", value)}
+            onValueChange={(value) => {
+              form.setValue("projectId", value);
+              const nextUsers = usersByProject[value] ?? [];
+              if (!nextUsers.some((user) => user.id === form.getValues("assigneeId"))) {
+                form.setValue("assigneeId", nextUsers[0]?.id ?? "");
+              }
+            }}
           >
             <SelectTrigger>
               <SelectValue placeholder="Choose a project" />
@@ -113,7 +119,7 @@ export function TaskForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {users.map((user) => (
+              {(usersByProject[form.watch("projectId")] ?? []).map((user) => (
                 <SelectItem key={user.id} value={user.id}>
                   {user.name ?? user.email}
                 </SelectItem>

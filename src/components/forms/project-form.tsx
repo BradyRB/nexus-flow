@@ -27,10 +27,12 @@ export function ProjectForm({
   defaultValues,
   onSubmit,
   submitLabel,
+  teams,
 }: {
   defaultValues?: Partial<ProjectFormInput>;
   onSubmit: (values: ProjectFormInput) => Promise<ActionResult>;
   submitLabel: string;
+  teams?: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
@@ -43,6 +45,7 @@ export function ProjectForm({
       status: defaultValues?.status ?? "PLANNING",
       priority: defaultValues?.priority ?? "MEDIUM",
       dueDate: defaultValues?.dueDate ?? "",
+      teamId: defaultValues?.teamId ?? "",
     },
   });
 
@@ -78,6 +81,19 @@ export function ProjectForm({
         <Label htmlFor="description">Description</Label>
         <Textarea id="description" disabled={pending} {...form.register("description")} />
       </div>
+      {teams && teams.length > 0 ? (
+        <div className="space-y-2">
+          <Label>Workspace</Label>
+          <Select value={form.watch("teamId") || "personal"} disabled={pending} onValueChange={(value) => form.setValue("teamId", value === "personal" ? "" : value)}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="personal">Personal</SelectItem>
+              {teams.map((team) => <SelectItem key={team.id} value={team.id}>{team.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-slate-500">Team members can view and manage this project and its tasks.</p>
+        </div>
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-2">
           <Label>Status</Label>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/server/auth";
 import { PageHeader } from "@/components/app/page-header";
+import { accessibleProjects } from "@/server/access";
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const user = await requireUser();
@@ -9,11 +10,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 120) : "";
   const [projects, tasks] = query ? await Promise.all([
     prisma.project.findMany({
-      where: { ownerId: user.id, OR: [{ name: { contains: query, mode: "insensitive" } }, { description: { contains: query, mode: "insensitive" } }] },
+      where: { AND: [accessibleProjects(user.id), { OR: [{ name: { contains: query, mode: "insensitive" } }, { description: { contains: query, mode: "insensitive" } }] }] },
       select: { id: true, name: true, description: true }, take: 25, orderBy: { updatedAt: "desc" },
     }),
     prisma.task.findMany({
-      where: { project: { ownerId: user.id }, OR: [{ title: { contains: query, mode: "insensitive" } }, { description: { contains: query, mode: "insensitive" } }] },
+      where: { project: accessibleProjects(user.id), OR: [{ title: { contains: query, mode: "insensitive" } }, { description: { contains: query, mode: "insensitive" } }] },
       select: { id: true, title: true, project: { select: { name: true } } }, take: 25, orderBy: { updatedAt: "desc" },
     }),
   ]) : [[], []];

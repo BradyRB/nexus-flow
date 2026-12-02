@@ -27,8 +27,8 @@ export default async function EditTaskPage({
       <Card>
         <CardContent className="p-6">
           <TaskForm
-            projects={context.projects}
-            users={context.users}
+            projects={context.projects.filter((project) => project.teamId === task.project.teamId && (project.teamId !== null || project.ownerId === task.project.ownerId))}
+            usersByProject={context.usersByProject}
             defaultValues={{
               title: task.title,
               description: task.description ?? "",

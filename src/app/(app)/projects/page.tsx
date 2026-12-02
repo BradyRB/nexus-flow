@@ -75,6 +75,7 @@ export default async function ProjectsPage() {
                     <p className="max-w-md truncate text-xs text-slate-500">
                       {project.description || "No description"}
                     </p>
+                    <p className="text-xs text-slate-500">{project.team?.name ?? "Personal"}</p>
                   </TableCell>
                   <TableCell>
                     <StatusBadge value={project.status} kind="project" />
